@@ -2,6 +2,12 @@
 name = "breast-cancer-prediction"
 version = "1.0.0"
 requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.0",
+    "scikit-learn==1.9.1",
+    "numpy>=1.26",
+    "joblib>=1.3",
+]
 
 [tool.vercel]
 entrypoint = "wsgi:app"
