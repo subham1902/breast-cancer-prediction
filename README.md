@@ -13,7 +13,7 @@ python app.py               # open http://127.0.0.1:5000
 python -m pytest tests -v   # 27 automated tests
 ```
 
-The first account you register becomes the **administrator**. Every later account is a **clinician**.
+There is no sign-in: the app opens straight to the dashboard as the built-in Demo Clinician, with a Demo Patient ready and example-fill buttons on the prediction form.
 
 ## Structure
 
