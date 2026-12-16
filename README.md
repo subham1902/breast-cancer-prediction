@@ -35,3 +35,17 @@ sets `[tool.vercel] entrypoint = "wsgi:app"`. Set a `SECRET_KEY` environment var
 On Vercel the SQLite database lives in `/tmp`, so the live demo's data resets whenever the function restarts.
 
 Tests: `pip install -r requirements-dev.txt` then `pytest`.
+
+## Features (v2)
+
+- **Explainability**: every prediction shows how much each measurement pushed the result towards malignant or benign,
+  and compares the case with the dataset's benign and malignant averages.
+- **Batch & import**: upload a CSV of up to 5,000 cases (headers like `mean radius` or Kaggle-style `radius_mean`),
+  get predictions, agreement with known diagnoses, and a results CSV; optionally save them to patient records.
+  Import patients from CSV.
+- **Patient records**: edit patients and clinical notes, follow-up status per prediction (Pending review, Biopsy ordered,
+  Confirmed benign/malignant, Referred, Closed), a patient timeline, filtered history with CSV export and a printable report.
+- **Model insights**: ROC curves, confusion matrices and permutation feature importance for all six models; retrain
+  from the dataset and choose which model is active (stored in the database).
+- **JSON API**: `POST /api/predict` (one case or a list) and `GET /api/stats`.
+- **Persistent storage**: set `DATABASE_URL` (PostgreSQL, e.g. Neon) and data survives restarts; without it the app uses SQLite.

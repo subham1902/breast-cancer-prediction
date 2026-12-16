@@ -5,21 +5,32 @@
 <div class="card">
   <h2>Register patient</h2>
   <form method="post">
-    <label>Full name <input name="full_name" required></label>
-    <label>Age <input name="age" type="number" min="1" max="120" required></label>
-    <label>Gender <select name="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
-    <label>Contact (optional) <input name="contact"></label>
+    <label>Full name <input name="full_name" required maxlength="120"></label>
+    <div class="grid2 tight">
+      <label>Age <input name="age" type="number" min="1" max="120" required></label>
+      <label>Gender <select name="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+    </div>
+    <label>Contact (optional) <input name="contact" maxlength="120"></label>
+    <label>Clinical notes (optional) <textarea name="notes" rows="2" maxlength="2000"></textarea></label>
     <button class="btn" type="submit">Save patient</button>
   </form>
+  <h2 style="margin-top:18px">Import from CSV</h2>
+  <form method="post" action="{{ url_for('import_patients') }}" enctype="multipart/form-data" class="inline">
+    <input type="file" name="file" accept=".csv,.txt" required>
+    <button class="btn small ghost">Import</button>
+  </form>
+  <p class="small muted">Columns: name, age, gender, contact, notes. <a href="{{ url_for('patients_template') }}">Download template</a></p>
 </div>
 <div class="card">
-  <h2>Patient list</h2>
-  <form method="get" class="inline"><input name="q" value="{{ search }}" placeholder="Search by name"><button class="btn small">Search</button></form>
-  <table><tr><th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Predictions</th></tr>
+  <h2>Patient list ({{ patients|length }})</h2>
+  <form method="get" class="inline"><input name="q" value="{{ search }}" placeholder="Search by name or contact"><button class="btn small">Search</button>
+    {% if search %}<a class="small" href="{{ url_for('patients') }}">Clear</a>{% endif %}</form>
+  <table><tr><th>ID</th><th>Name</th><th>Age</th><th>Latest result</th><th>Follow-up</th></tr>
   {% for p in patients %}
-  <tr><td>{{ p.patient_id }}</td><td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.full_name }}</a></td>
-      <td>{{ p.age }}</td><td>{{ p.gender }}</td><td>{{ p.n_predictions }}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">No patients found.</td></tr>{% endfor %}
+  <tr><td>{{ p.patient_id }}</td><td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.full_name }}</a><br><span class="small muted">{{ p.gender }} &middot; {{ p.n_predictions }} prediction(s)</span></td>
+      <td>{{ p.age }}</td><td>{% if p.last_result %}<span class="badge {{ p.last_result|lower }}">{{ p.last_result }}</span>{% else %}<span class="muted small">none</span>{% endif %}</td>
+      <td class="small">{{ p.last_status or '-' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No patients found.</td></tr>{% endfor %}
   </table>
 </div>
 </div>

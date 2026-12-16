@@ -1,19 +1,47 @@
 {% extends "base.html" %}{% block title %}Prediction #{{ p.prediction_id }}{% endblock %}
 {% block content %}
-<h1>Prediction #{{ p.prediction_id }}</h1>
+<p><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">&larr; {{ p.patient_name }}</a></p>
+<div class="titlebar"><h1>Prediction #{{ p.prediction_id }}</h1>
+  <div class="btnrow"><a class="btn ghost small" href="{{ url_for('prediction_report', prediction_id=p.prediction_id) }}" target="_blank">Printable report</a>
+  <a class="btn small" href="{{ url_for('predict', patient_id=p.patient_id) }}">New prediction</a></div></div>
 <div class="result {{ p.result|lower }}">
   <div class="big">{{ p.result }}</div>
-  <div>Probability of malignancy: <b>{{ '%.1f'|format(p.probability*100) }}%</b> &middot; Confidence: <b>{{ p.confidence }}</b></div>
+  <div>Probability of malignancy: <b>{{ p.probability|pct }}</b> &middot; Confidence: <b>{{ p.confidence }}</b> &middot; Follow-up: <b>{{ p.status }}</b></div>
   <div class="bar"><div style="width: {{ (p.probability*100)|round(1) }}%"></div></div>
 </div>
 <div class="grid2">
-<div class="card"><h2>Details</h2>
-<p>Patient: <a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.patient_name }}</a> ({{ p.age }}, {{ p.gender }})<br>
-Model: {{ p.model_name }}<br>Clinician: {{ p.clinician }}<br>Date: {{ p.created_at }}</p>
-{% if p.notes %}<div class="alert alert-warning">{{ p.notes }} - result may be less reliable.</div>{% endif %}
-<p class="muted">This result supports, and does not replace, a clinician's judgement and a biopsy.</p>
+<div class="card">
+  <h2>Why the model says this</h2>
+  <p class="small muted">Each bar shows how much that measurement moves the probability of malignancy compared with a typical benign value
+    (red = towards malignant, green = towards benign){% if current_model != p.model_name %}, using the current model ({{ current_model }}){% endif %}.</p>
+  {% set peak = ex['items']|map(attribute='contribution')|map('abs')|max or 1 %}
+  <div class="contrib">
+  {% for it in ex['items'] %}
+    <div class="crow"><span class="cname">{{ it.feature|title }}</span>
+      <span class="ctrack"><span class="cbar {{ 'pos' if it.contribution > 0 else 'neg' }}" style="width: {{ (100 * (it.contribution|abs) / peak)|round(1) }}%"></span></span>
+      <span class="cval">{{ '%+.1f'|format(it.contribution * 100) }} pts</span></div>
+  {% endfor %}
+  </div>
 </div>
-<div class="card"><h2>Input measurements</h2>
-<table>{% for k, v in features.items() %}<tr><td>{{ k|title }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
+<div class="card">
+  <h2>Follow-up</h2>
+  <form method="post" action="{{ url_for('update_status', prediction_id=p.prediction_id) }}">
+    <div class="grid2 tight">
+      <label>Status <select name="status">{% for st in STATUSES %}<option {% if st == p.status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></label>
+      <label>Note <input name="note" placeholder="e.g. Core biopsy booked for 20 Dec"></label>
+    </div>
+    <button class="btn small">Update status</button>
+  </form>
+  <h2 style="margin-top:16px">Details</h2>
+  <div class="kv"><b>Patient</b><span><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.patient_name }}</a> ({{ p.age }}, {{ p.gender }})</span>
+    <b>Model</b><span>{{ p.model_name }}</span><b>Clinician</b><span>{{ p.clinician }}</span><b>Date</b><span>{{ p.created_at }}</span>
+    <b>Source</b><span>{{ 'Batch upload' if p.source == 'batch' else 'Form' }}</span></div>
+  {% if p.notes %}<div class="alert alert-warning" style="margin-top:10px">{{ p.notes }} - result may be less reliable.</div>{% endif %}
+  <p class="muted small">This result supports, and does not replace, a clinician's judgement and a biopsy.</p>
 </div></div>
+<div class="card"><h2>Measurements compared with the dataset</h2>
+<table><tr><th>Measurement</th><th>This case</th><th>Benign average</th><th>Malignant average</th><th>Closer to</th></tr>
+{% for it in ex['items']|sort(attribute='feature') %}<tr><td>{{ it.feature|title }}</td><td><b>{{ it.value }}</b></td><td>{{ '%.4g'|format(it.benign_mean) }}</td>
+  <td>{{ '%.4g'|format(it.malignant_mean) }}</td><td><span class="badge {{ it.nearer }}">{{ it.nearer|title }}</span></td></tr>{% endfor %}
+</table></div>
 {% endblock %}

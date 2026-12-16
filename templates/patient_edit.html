@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Edit {{ patient.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('patient_detail', patient_id=patient.patient_id) }}">&larr; {{ patient.full_name }}</a></p>
+<h1>Edit patient</h1>
+<div class="card" style="max-width:640px">
+  <form method="post">
+    <label>Full name <input name="full_name" required maxlength="120" value="{{ patient.full_name }}"></label>
+    <div class="grid2 tight">
+      <label>Age <input name="age" type="number" min="1" max="120" required value="{{ patient.age }}"></label>
+      <label>Gender <select name="gender">{% for g in ['Female','Male','Other'] %}<option {% if g == patient.gender %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></label>
+    </div>
+    <label>Contact <input name="contact" maxlength="120" value="{{ patient.contact or '' }}"></label>
+    <label>Clinical notes <textarea name="notes" rows="4" maxlength="2000">{{ patient.notes or '' }}</textarea></label>
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+</div>
+{% endblock %}

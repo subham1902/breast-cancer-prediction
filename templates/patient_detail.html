@@ -1,20 +1,40 @@
 {% extends "base.html" %}{% block title %}{{ patient.full_name }}{% endblock %}
 {% block content %}
-<h1>{{ patient.full_name }}</h1>
-<div class="card">
-  <p>Patient ID {{ patient.patient_id }} &middot; Age {{ patient.age }} &middot; {{ patient.gender }} &middot; Contact {{ patient.contact or '-' }} &middot; Registered {{ patient.created_at }}</p>
-  <a class="btn" href="{{ url_for('predict', patient_id=patient.patient_id) }}">New prediction for this patient</a>
-  {% if current_user.role == 'admin' %}
-  <form method="post" action="{{ url_for('delete_patient', patient_id=patient.patient_id) }}" class="inline" onsubmit="return confirm(&quot;Delete this patient and all records?&quot;)">
-    <button class="btn danger">Delete patient</button></form>
-  {% endif %}
+<p><a href="{{ url_for('patients') }}">&larr; Patients</a></p>
+<div class="titlebar">
+  <h1>{{ patient.full_name }}</h1>
+  <div class="btnrow">
+    <a class="btn" href="{{ url_for('predict', patient_id=patient.patient_id) }}">New prediction</a>
+    <a class="btn ghost" href="{{ url_for('edit_patient', patient_id=patient.patient_id) }}">Edit details</a>
+    {% if current_user.role == 'admin' %}
+    <form method="post" action="{{ url_for('delete_patient', patient_id=patient.patient_id) }}" onsubmit="return confirm(&quot;Delete this patient and all records?&quot;)">
+      <button class="btn danger">Delete</button></form>
+    {% endif %}
+  </div>
 </div>
-<div class="card"><h2>Prediction history</h2>
-<table><tr><th>ID</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Date</th></tr>
+<div class="grid2">
+<div class="card">
+  <h2>Details</h2>
+  <div class="kv"><b>Patient ID</b><span>{{ patient.patient_id }}</span><b>Age</b><span>{{ patient.age }}</span>
+    <b>Gender</b><span>{{ patient.gender }}</span><b>Contact</b><span>{{ patient.contact or '-' }}</span>
+    <b>Registered</b><span>{{ patient.created_at }}</span><b>Notes</b><span>{{ patient.notes or '-' }}</span></div>
+</div>
+<div class="card">
+  <h2>Timeline</h2>
+  <ul class="timeline">
+  {% for e in events %}<li><span class="small muted">{{ e.created_at }}</span><br><b>{{ e.kind }}</b>
+    {% if e.prediction_id %} &middot; <a href="{{ url_for('prediction_detail', prediction_id=e.prediction_id) }}">#{{ e.prediction_id }}</a>{% endif %}
+    {% if e.detail %}<br><span class="small">{{ e.detail }}</span>{% endif %}</li>
+  {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+  </ul>
+</div>
+</div>
+<div class="card"><h2>Predictions</h2>
+<table><tr><th>ID</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Follow-up</th><th>Date</th></tr>
 {% for p in predictions %}
 <tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td>
-<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ '%.1f'|format(p.probability*100) }}%</td>
-<td>{{ p.confidence }}</td><td>{{ p.created_at }}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">No predictions yet.</td></tr>{% endfor %}
+<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ p.probability|pct }}</td>
+<td>{{ p.confidence }}</td><td class="small">{{ p.status }}</td><td class="small">{{ p.created_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No predictions yet.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

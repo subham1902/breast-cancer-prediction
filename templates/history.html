@@ -1,13 +1,22 @@
 {% extends "base.html" %}{% block title %}History{% endblock %}
 {% block content %}
-<h1>Prediction History</h1>
+<h1>Prediction history</h1>
 <div class="card">
-<a class="btn small" href="{{ url_for('export_csv') }}">Export CSV</a>
-<table><tr><th>ID</th><th>Patient</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Model</th><th>Clinician</th><th>Date</th></tr>
+  <form method="get" class="inline">
+    <input name="q" value="{{ f.q or '' }}" placeholder="Patient name" style="min-width:180px">
+    <select name="result"><option value="">Any result</option>{% for r in ['Malignant','Benign'] %}<option {% if f.result == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    <select name="status"><option value="">Any follow-up status</option>{% for st in STATUSES %}<option {% if f.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+    <label class="small" style="margin:0">From <input type="date" name="from" value="{{ f.date_from or '' }}" style="width:auto;display:inline-block"></label>
+    <label class="small" style="margin:0">To <input type="date" name="to" value="{{ f.date_to or '' }}" style="width:auto;display:inline-block"></label>
+    <button class="btn small">Filter</button>
+    {% if args %}<a class="small" href="{{ url_for('history') }}">Clear</a>{% endif %}
+    <a class="btn small ghost" href="{{ url_for('export_csv', **args) }}">Export CSV ({{ predictions|length }})</a>
+  </form>
+<table><tr><th>ID</th><th>Patient</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Follow-up</th><th>Model</th><th>Date</th></tr>
 {% for p in predictions %}
-<tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td><td>{{ p.patient_name }}</td>
-<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ '%.1f'|format(p.probability*100) }}%</td>
-<td>{{ p.confidence }}</td><td>{{ p.model_name }}</td><td>{{ p.clinician }}</td><td>{{ p.created_at }}</td></tr>
-{% else %}<tr><td colspan="8" class="muted">No predictions yet.</td></tr>{% endfor %}
+<tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td><td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.patient_name }}</a></td>
+<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ p.probability|pct }}</td>
+<td>{{ p.confidence }}</td><td class="small">{{ p.status }}</td><td class="small">{{ p.model_name }}{% if p.source == 'batch' %} &middot; batch{% endif %}</td><td class="small">{{ p.created_at }}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">No predictions match.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}API{% endblock %}
+{% block content %}
+<h1>JSON API</h1>
+<div class="card">
+  <table><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr>
+    <tr><td>POST</td><td><code>/api/predict</code></td><td>Predict one case (JSON object) or many (JSON list). Nothing is stored. Returns result, probability, confidence and the top 3 contributing measurements.</td></tr>
+    <tr><td>GET</td><td><code>/api/stats</code></td><td>Counts of patients, predictions and follow-up status, plus the active model.</td></tr>
+  </table>
+</div>
+<div class="card">
+  <h2>Example</h2>
+<pre class="code">curl -X POST {{ request.host_url }}api/predict \
+  -H "Content-Type: application/json" \
+  -d '{{ example|tojson }}'</pre>
+  <p class="small muted">Field names may also be written as <code>radius_mean</code>, <code>Mean Radius</code> and so on.</p>
+</div>
+{% endblock %}

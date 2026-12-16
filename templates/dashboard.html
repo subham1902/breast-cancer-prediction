@@ -4,36 +4,47 @@
   <div>
     <h1>Breast cancer diagnosis support</h1>
     <p>Enter ten cell-nucleus measurements from a fine needle aspirate report and get a benign / malignant prediction
-       with probability, from a model trained on the Wisconsin Diagnostic dataset.</p>
+       with probability and the reasons behind it, from a model trained on the Wisconsin Diagnostic dataset.</p>
   </div>
   <div class="cta">
     <a class="btn light lg" href="{{ url_for('predict') }}">&#9654; Run a prediction</a>
-    <a class="btn outline-light lg" href="{{ url_for('models') }}">Compare models</a>
+    <a class="btn outline-light lg" href="{{ url_for('batch') }}">Batch upload (CSV)</a>
   </div>
 </section>
 <div class="tiles">
   <div class="tile"><span>{{ stats.patients }}</span>Registered patients</div>
   <div class="tile"><span>{{ stats.predictions }}</span>Predictions made</div>
   <div class="tile danger"><span>{{ stats.malignant }}</span>Malignant results</div>
-  <div class="tile ok"><span>{{ stats.benign }}</span>Benign results</div>
+  <div class="tile warn"><span>{{ stats.urgent }}</span>Malignant &amp; awaiting follow-up</div>
+</div>
+<div class="grid2">
+<div class="card">
+  <h2>Needs follow-up</h2>
+  {% if urgent %}
+  <table><tr><th>ID</th><th>Patient</th><th>P(malignant)</th><th>Date</th></tr>
+  {% for p in urgent %}<tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td>
+    <td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.patient_name }}</a></td><td>{{ p.probability|pct }}</td><td class="small">{{ p.created_at }}</td></tr>{% endfor %}</table>
+  <p class="small"><a href="{{ url_for('history', result='Malignant', status='Pending review') }}">All malignant results pending review &rarr;</a></p>
+  {% else %}<p class="empty">No malignant results are waiting for follow-up.</p>{% endif %}
+  <h2 style="margin-top:14px">Follow-up status</h2>
+  <p class="small">{% for st in STATUSES %}{% if stats.by_status.get(st) %}<a class="chip" href="{{ url_for('history', status=st) }}">{{ st }}: <b>{{ stats.by_status[st] }}</b></a> {% endif %}{% else %}{% endfor %}
+    {% if not stats.by_status %}<span class="muted">No predictions yet.</span>{% endif %}</p>
 </div>
 <div class="card">
   <h2>Active model: {{ model_name }}</h2>
   <p>Test accuracy <b>{{ '%.2f'|format(selected.accuracy*100) }}%</b> &middot;
      Recall (malignant) <b>{{ '%.2f'|format(selected.recall*100) }}%</b> &middot;
-     F1-score <b>{{ '%.3f'|format(selected.f1) }}</b> &middot;
-     ROC-AUC <b>{{ '%.3f'|format(selected.roc_auc) }}</b></p>
-  <a class="btn" href="{{ url_for('predict') }}">Run a new prediction</a>
-</div>
-<div class="card">
-  <h2>Recent predictions</h2>
+     F1 <b>{{ '%.3f'|format(selected.f1) }}</b> &middot; ROC-AUC <b>{{ '%.3f'|format(selected.roc_auc) }}</b></p>
+  <p class="small"><a href="{{ url_for('models') }}">ROC curves, confusion matrices and feature importance &rarr;</a></p>
+  <h2 style="margin-top:14px">Recent predictions</h2>
   {% if recent %}
-  <table><tr><th>ID</th><th>Patient</th><th>Result</th><th>P(malignant)</th><th>Date</th></tr>
+  <table><tr><th>ID</th><th>Patient</th><th>Result</th><th>Status</th></tr>
   {% for p in recent %}
   <tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td>
-      <td>{{ p.patient_name }}</td><td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td>
-      <td>{{ '%.1f'|format(p.probability*100) }}%</td><td>{{ p.created_at }}</td></tr>
+      <td>{{ p.patient_name }}</td><td><span class="badge {{ p.result|lower }}">{{ p.result }}</span> <span class="small muted">{{ p.probability|pct }}</span></td>
+      <td class="small">{{ p.status }}</td></tr>
   {% endfor %}</table>
   {% else %}<p class="empty">No predictions yet. <a href="{{ url_for('predict') }}">Run your first one</a> &mdash; example values are one click away.</p>{% endif %}
+</div>
 </div>
 {% endblock %}

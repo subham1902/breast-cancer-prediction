@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block title %}Batch predictions{% endblock %}
+{% block content %}
+<h1>Batch predictions</h1>
+<div class="grid2">
+<div class="card">
+  <h2>Upload a CSV of cases</h2>
+  <form method="post" enctype="multipart/form-data" id="batchform">
+    <label>CSV file (one case per row, up to 5,000) <input type="file" name="file" accept=".csv,.txt" required></label>
+    <label class="check"><input type="checkbox" name="save" value="1"> Save results to patient records (needs <code>age</code> or <code>patient_id</code>)</label>
+    <br><button class="btn" type="submit" id="batchbtn">Run predictions</button>
+  </form>
+</div>
+<div class="card">
+  <h2>File format</h2>
+  <p class="small">Required: the ten measurement columns. Headers like <code>mean radius</code>, <code>Mean Radius</code> or
+    <code>radius_mean</code> (Kaggle WDBC style) are all recognised. Optional: <code>name</code>, <code>age</code>, <code>gender</code>,
+    <code>patient_id</code>, and <code>diagnosis</code> (M/B) to measure accuracy against known outcomes.</p>
+  <p><a class="btn small ghost" href="{{ url_for('batch_template') }}">Download template with 10 sample cases</a></p>
+</div>
+</div>
+{% if result %}
+<div class="tiles">
+  <div class="tile"><span>{{ summary.predicted }}</span>Cases predicted{% if summary.errors %} ({{ summary.errors }} with errors){% endif %}</div>
+  <div class="tile danger"><span>{{ summary.malignant }}</span>Malignant</div>
+  <div class="tile ok"><span>{{ summary.benign }}</span>Benign</div>
+  <div class="tile"><span>{{ (summary.accuracy * 100)|round(1) ~ '%' if summary.accuracy is not none else '-' }}</span>
+    {% if summary.with_truth %}Agreement with {{ summary.with_truth }} known diagnoses{% if summary.missed_malignant %} &middot; {{ summary.missed_malignant }} malignant missed{% endif %}{% else %}Accuracy (add a diagnosis column){% endif %}</div>
+</div>
+<div class="card">
+  <div class="titlebar"><h2>Results &mdash; {{ filename }}{% if summary.saved %} <span class="chip ok">{{ summary.saved }} saved to patient records</span>{% endif %}</h2>
+    <button class="btn small" id="dl">Download results CSV</button></div>
+  <div class="scroll"><table><tr><th>Line</th><th>Name</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Actual</th><th>Notes</th></tr>
+  {% for r in result %}<tr>
+    <td>{{ r.line }}</td><td>{% if r.saved_to %}<a href="{{ url_for('patient_detail', patient_id=r.saved_to) }}">{{ r.name or 'Patient ' ~ r.saved_to }}</a>{% else %}{{ r.name or '-' }}{% endif %}</td>
+    {% if r.errors %}<td colspan="4" class="small" style="color:var(--bad)">{{ r.errors|join('; ') }}</td><td></td>
+    {% else %}<td><span class="badge {{ r.result|lower }}">{{ r.result }}</span></td><td>{{ r.probability|pct }}</td><td>{{ r.confidence }}</td>
+      <td>{% if r.truth %}{{ r.truth }} {{ '&#10003;'|safe if r.truth == r.result else '&#10007;'|safe }}{% else %}-{% endif %}</td>
+      <td class="small">{% if r.out_of_range %}Out of range: {{ r.out_of_range|join(', ') }}{% endif %}</td>{% endif %}
+  </tr>{% endfor %}</table></div>
+  <textarea id="csvdata" hidden>{{ csv_text }}</textarea>
+</div>
+<script>
+document.getElementById('dl').addEventListener('click', function () {
+  var blob = new Blob([document.getElementById('csvdata').value], {type: 'text/csv'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'batch_predictions.csv'; a.click();
+});
+</script>
+{% endif %}
+<script>document.getElementById('batchform').addEventListener('submit', function () { var b = document.getElementById('batchbtn'); b.textContent = 'Predicting...'; b.disabled = true; });</script>
+{% endblock %}

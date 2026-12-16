@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Report #{{ p.prediction_id }}{% endblock %}
+{% block content %}
+<div class="noprint actions"><button class="btn" onclick="window.print()">Print / save as PDF</button>
+  <a class="btn ghost" href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">&larr; Back</a></div>
+<div class="card">
+  <h1>Diagnosis support report &mdash; #{{ p.prediction_id }}</h1>
+  <div class="kv"><b>Patient</b><span>{{ p.patient_name }} (ID {{ p.patient_id }}), {{ p.age }}, {{ p.gender }}</span>
+    <b>Result</b><span><b>{{ p.result }}</b> &mdash; P(malignant) {{ p.probability|pct }}, {{ p.confidence }} confidence</span>
+    <b>Follow-up status</b><span>{{ p.status }}</span><b>Model</b><span>{{ p.model_name }}</span>
+    <b>Clinician</b><span>{{ p.clinician }}</span><b>Date</b><span>{{ p.created_at }}</span></div>
+  {% if p.notes %}<p><b>Note:</b> {{ p.notes }}</p>{% endif %}
+</div>
+<div class="card"><h2>Measurements and their influence</h2>
+<table><tr><th>Measurement</th><th>Value</th><th>Benign avg</th><th>Malignant avg</th><th>Influence</th></tr>
+{% for it in ex['items'] %}<tr><td>{{ it.feature|title }}</td><td>{{ it.value }}</td><td>{{ '%.4g'|format(it.benign_mean) }}</td><td>{{ '%.4g'|format(it.malignant_mean) }}</td>
+  <td>{{ '%+.1f'|format(it.contribution * 100) }} pts {{ 'towards malignant' if it.contribution > 0 else 'towards benign' }}</td></tr>{% endfor %}</table></div>
+{% if events %}<div class="card"><h2>Follow-up history</h2>
+<table>{% for e in events %}<tr><td class="small">{{ e.created_at }}</td><td>{{ e.kind }}</td><td class="small">{{ e.detail or '' }}</td></tr>{% endfor %}</table></div>{% endif %}
+<p class="small muted">Decision-support output for educational use. It does not replace a clinician's judgement, imaging or biopsy.</p>
+{% endblock %}

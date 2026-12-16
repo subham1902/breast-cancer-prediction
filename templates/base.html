@@ -14,10 +14,12 @@
   <input type="checkbox" id="navtoggle" class="navtoggle" aria-label="Toggle menu"><label for="navtoggle" class="burger">&#9776;</label>
   <nav>
     <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">Dashboard</a>
-    <a href="{{ url_for('patients') }}" class="{{ 'active' if ep in ('patients','patient_detail') }}">Patients</a>
+    <a href="{{ url_for('patients') }}" class="{{ 'active' if ep in ('patients','patient_detail','edit_patient') }}">Patients</a>
     <a href="{{ url_for('predict') }}" class="{{ 'active' if ep in ('predict','prediction_detail') }}">New Prediction</a>
+    <a href="{{ url_for('batch') }}" class="{{ 'active' if ep == 'batch' }}">Batch</a>
     <a href="{{ url_for('history') }}" class="{{ 'active' if ep == 'history' }}">History</a>
-    <a href="{{ url_for('models') }}" class="{{ 'active' if ep == 'models' }}">Model Comparison</a>
+    <a href="{{ url_for('models') }}" class="{{ 'active' if ep == 'models' }}">Models</a>
+    <a href="{{ url_for('api_docs') }}" class="{{ 'active' if ep == 'api_docs' }}">API</a>
   </nav>
   <div class="user"><span class="avatar">DC</span>{{ current_user.full_name if current_user else 'Demo Clinician' }}</div>
 </header>

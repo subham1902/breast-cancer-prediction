@@ -1,15 +1,56 @@
-{% extends "base.html" %}{% block title %}Model Comparison{% endblock %}
+{% extends "base.html" %}{% block title %}Models{% endblock %}
 {% block content %}
-<h1>Model Comparison</h1>
+<div class="titlebar"><h1>Model comparison</h1>
+  <div class="btnrow">
+    <form method="post" action="{{ url_for('retrain') }}" onsubmit="this.querySelector('button').textContent='Retraining (~10 s)...'"><button class="btn small">Retrain all models</button></form>
+    {% if stored %}<form method="post" action="{{ url_for('reset_models') }}"><button class="btn small ghost">Restore bundled model</button></form>{% endif %}
+  </div></div>
 <div class="card">
-<p>Dataset: {{ info.dataset }} &mdash; {{ info.n_samples }} samples ({{ info.n_malignant }} malignant, {{ info.n_benign }} benign), {{ info.n_features }} features.
-Train/test split {{ info.train_size }}/{{ info.test_size }} (stratified). Trained {{ info.trained_at }}.</p>
-<table><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>5-fold CV acc.</th><th>Train time (ms)</th></tr>
+<p class="small">Dataset: {{ info.dataset }} &mdash; {{ info.n_samples }} samples ({{ info.n_malignant }} malignant, {{ info.n_benign }} benign), {{ info.n_features }} features.
+Train/test split {{ info.train_size }}/{{ info.test_size }} (stratified). Trained {{ info.trained_at }}. Active model: <b>{{ active }}</b>.</p>
+<table><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>5-fold CV</th><th>Train (ms)</th><th></th></tr>
 {% for m in metrics %}
-<tr class="{% if m.is_selected %}selected{% endif %}"><td>{{ m.model_name }}{% if m.is_selected %} &#9733;{% endif %}</td>
+<tr class="{% if m.is_selected %}selected{% endif %}"><td><a href="{{ url_for('models', model=m.model_name) }}">{{ m.model_name }}</a>{% if m.is_selected %} &#9733;{% endif %}</td>
 <td>{{ '%.4f'|format(m.accuracy) }}</td><td>{{ '%.4f'|format(m.precision_score) }}</td><td>{{ '%.4f'|format(m.recall) }}</td>
-<td>{{ '%.4f'|format(m.f1) }}</td><td>{{ '%.4f'|format(m.roc_auc) }}</td><td>{{ '%.4f'|format(m.cv_accuracy) }}</td><td>{{ '%.1f'|format(m.train_time_ms) }}</td></tr>
+<td>{{ '%.4f'|format(m.f1) }}</td><td>{{ '%.4f'|format(m.roc_auc) }}</td><td>{{ '%.4f'|format(m.cv_accuracy) }}</td><td>{{ '%.1f'|format(m.train_time_ms) }}</td>
+<td>{% if not m.is_selected %}<form method="post" action="{{ url_for('retrain') }}"><input type="hidden" name="model" value="{{ m.model_name }}"><button class="btn small ghost" title="Retrain and use this model for new predictions">Use</button></form>{% endif %}</td></tr>
 {% endfor %}</table>
-<p class="muted">&#9733; Selected model (highest F1-score on the malignant class; ties broken by recall).</p>
+<p class="muted small">&#9733; Active model. By default the model with the highest F1-score on the malignant class is used (ties broken by recall). Click a model name to inspect it.</p>
+</div>
+{% set r = results.get(chosen) %}{% set ins = insights.models.get(chosen) %}
+<h2>{{ chosen }}</h2>
+<div class="grid2">
+<div class="card">
+  <h2>ROC curves</h2>
+  <svg viewBox="0 0 320 320" class="roc" role="img" aria-label="ROC curves">
+    <rect x="40" y="10" width="270" height="270" fill="none" stroke="#e4e0e6"/>
+    <line x1="40" y1="280" x2="310" y2="10" stroke="#c9c3cc" stroke-dasharray="4 4"/>
+    {% for name, m in insights.models.items() %}
+      <polyline fill="none" stroke="{{ '#8a1c4a' if name == chosen else '#c9b8c4' }}" stroke-width="{{ 3 if name == chosen else 1.2 }}"
+        points="{% for pt in m.roc %}{{ 40 + pt[0] * 270 }},{{ 280 - pt[1] * 270 }} {% endfor %}"><title>{{ name }}</title></polyline>
+    {% endfor %}
+    <text x="175" y="306" text-anchor="middle" font-size="11" fill="#6b6b76">False positive rate</text>
+    <text x="14" y="145" text-anchor="middle" font-size="11" fill="#6b6b76" transform="rotate(-90 14 145)">True positive rate</text>
+    <text x="40" y="294" font-size="10" fill="#6b6b76">0</text><text x="304" y="294" font-size="10" fill="#6b6b76">1</text>
+  </svg>
+  <p class="small muted">Highlighted: {{ chosen }}{% if r %} (AUC {{ '%.3f'|format(r.roc_auc) }}){% endif %}. Grey: the other models. Closer to the top-left corner is better.</p>
+</div>
+<div class="card">
+  {% if r and r.confusion_matrix %}{% set cm = r.confusion_matrix %}
+  <h2>Confusion matrix (test set, {{ cm.tn + cm.fp + cm.fn + cm.tp }} cases)</h2>
+  <table class="cm"><tr><th></th><th>Predicted benign</th><th>Predicted malignant</th></tr>
+    <tr><th>Actually benign</th><td class="good">{{ cm.tn }}<small>correct</small></td><td class="bad">{{ cm.fp }}<small>false alarm</small></td></tr>
+    <tr><th>Actually malignant</th><td class="bad">{{ cm.fn }}<small>missed</small></td><td class="good">{{ cm.tp }}<small>correct</small></td></tr></table>
+  {% endif %}
+  {% if ins %}
+  <h2 style="margin-top:16px">Feature importance</h2>
+  <p class="small muted">Drop in ROC-AUC when each measurement is shuffled (permutation importance on the test set).</p>
+  {% set peak = ins.importance.values()|map('abs')|max or 1 %}
+  <div class="contrib">
+  {% for f, v in ins.importance.items()|sort(attribute=1, reverse=True) %}
+    <div class="crow"><span class="cname">{{ f|title }}</span><span class="ctrack"><span class="cbar pos" style="width: {{ (100 * ([v, 0]|max) / peak)|round(1) }}%"></span></span><span class="cval">{{ '%.3f'|format(v) }}</span></div>
+  {% endfor %}</div>
+  {% endif %}
+</div>
 </div>
 {% endblock %}
