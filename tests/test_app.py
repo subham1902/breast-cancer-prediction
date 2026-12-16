@@ -33,22 +33,9 @@ def client(app):
     return app.test_client()
 
 
-def register(client, username="drmehta", password="secret123", name="Dr Mehta"):
-    return client.post("/register", data={"username": username, "full_name": name,
-                                          "password": password, "confirm": password},
-                       follow_redirects=True)
-
-
-def login(client, username="drmehta", password="secret123"):
-    return client.post("/login", data={"username": username, "password": password},
-                       follow_redirects=True)
-
-
 def logged_in_with_patient(client):
-    register(client)
-    login(client)
     client.post("/patients", data={"full_name": "Asha Rao", "age": "45", "gender": "Female"})
-    return 1
+    return 2  # patient 1 is the built-in Demo Patient
 
 
 # ------------------------------------------------------------------ unit tests
@@ -118,50 +105,51 @@ def test_database_schema(tmp_path):
 
 
 # ----------------------------------------------------------- integration tests
-def test_register_first_user_is_admin(client, app):
-    """TC-09 | Integration | Register first account | Account created with role 'admin'"""
-    r = register(client)
-    assert b"Account created" in r.data
-    assert app.extensions["db"].get_user_by_username("drmehta")["role"] == "admin"
+def test_opens_without_sign_in(client, record_property):
+    """TC-09 | Integration | Open the dashboard with no account | Dashboard shown directly (HTTP 200)"""
+    r = client.get("/")
+    record_property("actual", f"HTTP {r.status_code}, dashboard shown")
+    assert r.status_code == 200 and b"Dashboard" in r.data
 
 
-def test_duplicate_username(client):
-    """TC-10 | Integration | Register same username twice | 'already taken' error shown"""
-    register(client)
-    assert b"already taken" in register(client).data
+def test_demo_user_created(client, app):
+    """TC-10 | Integration | First visit | Built-in 'Demo Clinician' user exists with role 'admin'"""
+    client.get("/")
+    user = app.extensions["db"].get_user_by_username("clinician")
+    assert user["full_name"] == "Demo Clinician" and user["role"] == "admin"
 
 
-def test_password_mismatch(client):
-    """TC-11 | Integration | Password and confirm differ | 'do not match' error shown"""
-    r = client.post("/register", data={"username": "abc", "full_name": "A", "password": "secret123",
-                                       "confirm": "other123"}, follow_redirects=True)
-    assert b"do not match" in r.data
+def test_demo_patient_seeded(client):
+    """TC-11 | Integration | First visit to an empty system | A 'Demo Patient' is available for predictions"""
+    client.get("/")
+    assert b"Demo Patient" in client.get("/patients").data
 
 
-def test_password_is_hashed(client, app):
-    """TC-12 | Integration | Register with password 'secret123' | Stored value is a hash, not plain text"""
-    register(client)
-    stored = app.extensions["db"].get_user_by_username("drmehta")["password_hash"]
-    assert stored != "secret123" and len(stored) > 30
+def test_no_auth_routes(client):
+    """TC-12 | Integration | Open /login and /register | HTTP 404 (sign-in removed)"""
+    assert client.get("/login").status_code == 404 and client.get("/register").status_code == 404
 
 
-def test_login_success(client):
-    """TC-13 | Integration | Valid username and password | Dashboard displayed"""
-    register(client)
-    assert b"Dashboard" in login(client).data
-
-
-def test_login_failure(client):
-    """TC-14 | Integration | Wrong password | 'Invalid username or password' shown"""
-    register(client)
-    assert b"Invalid username or password" in login(client, password="wrong").data
-
-
-def test_protected_page_requires_login(client, record_property):
-    """TC-15 | Integration | Open /predict without login | Redirect to login page"""
+def test_predict_page_has_examples(client):
+    """TC-13 | Integration | Open New Prediction | Benign and malignant example buttons shown"""
     r = client.get("/predict")
-    record_property("actual", f"HTTP {r.status_code} -> {r.headers['Location']}")
-    assert r.status_code == 302 and "/login" in r.headers["Location"]
+    assert b"Fill benign example" in r.data and b"Fill malignant example" in r.data
+
+
+def test_session_survives_reset(client, app, record_property):
+    """TC-14 | Integration | Session points to a user that no longer exists | Demo user re-attached, page loads"""
+    with client.session_transaction() as sess:
+        sess["user_id"] = 999
+    r = client.get("/history")
+    record_property("actual", f"HTTP {r.status_code}")
+    assert r.status_code == 200
+
+
+def test_static_assets(client, record_property):
+    """TC-15 | Integration | Request /static/style.css | Stylesheet served (HTTP 200)"""
+    r = client.get("/static/style.css")
+    record_property("actual", f"HTTP {r.status_code}")
+    assert r.status_code == 200
 
 
 def test_add_patient(client):
@@ -172,8 +160,6 @@ def test_add_patient(client):
 
 def test_add_patient_invalid_age(client):
     """TC-17 | Integration | Age = 200 | Validation error, patient not saved"""
-    register(client)
-    login(client)
     r = client.post("/patients", data={"full_name": "X", "age": "200", "gender": "Female"},
                     follow_redirects=True)
     assert b"valid name, age" in r.data
@@ -198,8 +184,6 @@ def test_end_to_end_prediction(client, app):
 
 def test_prediction_without_patient(client):
     """TC-20 | System | Submit prediction with no patient selected | 'select a registered patient' error"""
-    register(client)
-    login(client)
     data = {f: str(v) for f, v in BENIGN_SAMPLE.items()}
     r = client.post("/predict", data=data, follow_redirects=True)
     assert b"select a registered patient" in r.data
@@ -218,36 +202,27 @@ def test_history_and_csv_export(client):
 
 def test_model_comparison_page(client):
     """TC-22 | System | Open Model Comparison page | Six algorithms listed"""
-    register(client)
-    login(client)
     r = client.get("/models")
     for name in [b"Logistic Regression", b"K-Nearest Neighbours", b"Decision Tree",
                  b"Random Forest", b"Support Vector Machine", b"Gaussian Naive Bayes"]:
         assert name in r.data
 
 
-def test_clinician_cannot_delete(client, record_property):
-    """TC-23 | System | Second (non-admin) user tries to delete patient | HTTP 403 Forbidden"""
-    logged_in_with_patient(client)
-    client.get("/logout")
-    register(client, username="nurse1", name="Nurse One")
-    login(client, username="nurse1")
-    record_property("actual", f"HTTP {client.post('/patients/1/delete').status_code} Forbidden")
-    assert client.post("/patients/1/delete").status_code == 403
+def test_delete_patient(client, app, record_property):
+    """TC-23 | System | Delete a patient | Patient removed from the list"""
+    pid = logged_in_with_patient(client)
+    r = client.post(f"/patients/{pid}/delete")
+    record_property("actual", f"HTTP {r.status_code}; patient removed")
+    assert r.status_code == 302 and app.extensions["db"].get_patient(pid) is None
 
 
-def test_logout(client):
-    """TC-24 | System | Click Logout then open dashboard | Redirected to login"""
-    register(client)
-    login(client)
-    client.get("/logout")
-    assert client.get("/").status_code == 302
+def test_csv_header(client):
+    """TC-24 | System | Export history CSV | Header row lists prediction_id and result"""
+    assert client.get("/history/export.csv").data.startswith(b"prediction_id,patient,result")
 
 
 def test_unknown_page(client, record_property):
     """TC-25 | System | Open /predictions/9999 | 404 error page"""
-    register(client)
-    login(client)
     record_property("actual", f"HTTP {client.get('/predictions/9999').status_code} error page")
     assert client.get("/predictions/9999").status_code == 404
 

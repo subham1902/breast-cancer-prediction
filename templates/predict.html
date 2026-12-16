@@ -9,7 +9,14 @@
       {% for p in patients %}<option value="{{ p.patient_id }}" {% if p.patient_id == selected_patient %}selected{% endif %}>{{ p.patient_id }} - {{ p.full_name }}</option>{% endfor %}
     </select>
   </label>
-  <p class="muted">Enter the ten mean cell-nucleus measurements from the fine needle aspirate (FNA) image analysis report.</p>
+  <div class="titlebar">
+    <p class="muted" style="margin:0 0 14px">Enter the ten mean cell-nucleus measurements from the fine needle aspirate (FNA) image analysis report.</p>
+    <div class="btnrow">
+      <button type="button" class="btn small ghost" data-example="benign">Fill benign example</button>
+      <button type="button" class="btn small ghost" data-example="malignant">Fill malignant example</button>
+      <button type="button" class="btn small ghost" data-example="">Clear</button>
+    </div>
+  </div>
   <div class="features">
   {% for f in features %}
     <label title="{{ help[f] }}">{{ f|title }}
@@ -18,7 +25,22 @@
     </label>
   {% endfor %}
   </div>
-  <button class="btn" type="submit">Predict</button>
+  <button class="btn lg" type="submit" id="predictbtn">Predict</button>
+  {% if not patients %}<p class="small muted">No patients yet &mdash; <a href="{{ url_for('patients') }}">register one first</a>.</p>{% endif %}
 </form>
+<script>
+(function () {
+  var ex = {{ examples|tojson }}, names = {{ features|tojson }};
+  document.querySelectorAll('[data-example]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = ex[b.dataset.example];
+      names.forEach(function (n, i) { document.querySelector('[name="' + n + '"]').value = v ? v[i] : ''; });
+    });
+  });
+  document.querySelector('form').addEventListener('submit', function () {
+    var b = document.getElementById('predictbtn'); b.textContent = 'Predicting...'; b.disabled = true;
+  });
+})();
+</script>
 </div>
 {% endblock %}

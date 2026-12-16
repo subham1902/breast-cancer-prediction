@@ -1,6 +1,16 @@
 {% extends "base.html" %}{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
+<section class="hero">
+  <div>
+    <h1>Breast cancer diagnosis support</h1>
+    <p>Enter ten cell-nucleus measurements from a fine needle aspirate report and get a benign / malignant prediction
+       with probability, from a model trained on the Wisconsin Diagnostic dataset.</p>
+  </div>
+  <div class="cta">
+    <a class="btn light lg" href="{{ url_for('predict') }}">&#9654; Run a prediction</a>
+    <a class="btn outline-light lg" href="{{ url_for('models') }}">Compare models</a>
+  </div>
+</section>
 <div class="tiles">
   <div class="tile"><span>{{ stats.patients }}</span>Registered patients</div>
   <div class="tile"><span>{{ stats.predictions }}</span>Predictions made</div>
@@ -24,6 +34,6 @@
       <td>{{ p.patient_name }}</td><td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td>
       <td>{{ '%.1f'|format(p.probability*100) }}%</td><td>{{ p.created_at }}</td></tr>
   {% endfor %}</table>
-  {% else %}<p class="muted">No predictions yet.</p>{% endif %}
+  {% else %}<p class="empty">No predictions yet. <a href="{{ url_for('predict') }}">Run your first one</a> &mdash; example values are one click away.</p>{% endif %}
 </div>
 {% endblock %}
