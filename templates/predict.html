@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}New Prediction{% endblock %}
+{% block content %}
+<h1>New Prediction</h1>
+<div class="card">
+<form method="post">
+  <label>Patient
+    <select name="patient_id" required>
+      <option value="">-- select patient --</option>
+      {% for p in patients %}<option value="{{ p.patient_id }}" {% if p.patient_id == selected_patient %}selected{% endif %}>{{ p.patient_id }} - {{ p.full_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="muted">Enter the ten mean cell-nucleus measurements from the fine needle aspirate (FNA) image analysis report.</p>
+  <div class="features">
+  {% for f in features %}
+    <label title="{{ help[f] }}">{{ f|title }}
+      <input name="{{ f }}" value="{{ values.get(f, '') }}" required inputmode="decimal">
+      <small>{{ help[f] }} &middot; typical {{ ranges[f][0] }} &ndash; {{ ranges[f][1] }}</small>
+    </label>
+  {% endfor %}
+  </div>
+  <button class="btn" type="submit">Predict</button>
+</form>
+</div>
+{% endblock %}

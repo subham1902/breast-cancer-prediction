@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Prediction #{{ p.prediction_id }}{% endblock %}
+{% block content %}
+<h1>Prediction #{{ p.prediction_id }}</h1>
+<div class="result {{ p.result|lower }}">
+  <div class="big">{{ p.result }}</div>
+  <div>Probability of malignancy: <b>{{ '%.1f'|format(p.probability*100) }}%</b> &middot; Confidence: <b>{{ p.confidence }}</b></div>
+  <div class="bar"><div style="width: {{ (p.probability*100)|round(1) }}%"></div></div>
+</div>
+<div class="grid2">
+<div class="card"><h2>Details</h2>
+<p>Patient: <a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.patient_name }}</a> ({{ p.age }}, {{ p.gender }})<br>
+Model: {{ p.model_name }}<br>Clinician: {{ p.clinician }}<br>Date: {{ p.created_at }}</p>
+{% if p.notes %}<div class="alert alert-warning">{{ p.notes }} - result may be less reliable.</div>{% endif %}
+<p class="muted">This result supports, and does not replace, a clinician's judgement and a biopsy.</p>
+</div>
+<div class="card"><h2>Input measurements</h2>
+<table>{% for k, v in features.items() %}<tr><td>{{ k|title }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
+</div></div>
+{% endblock %}

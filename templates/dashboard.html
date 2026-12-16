@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="tiles">
+  <div class="tile"><span>{{ stats.patients }}</span>Registered patients</div>
+  <div class="tile"><span>{{ stats.predictions }}</span>Predictions made</div>
+  <div class="tile danger"><span>{{ stats.malignant }}</span>Malignant results</div>
+  <div class="tile ok"><span>{{ stats.benign }}</span>Benign results</div>
+</div>
+<div class="card">
+  <h2>Active model: {{ model_name }}</h2>
+  <p>Test accuracy <b>{{ '%.2f'|format(selected.accuracy*100) }}%</b> &middot;
+     Recall (malignant) <b>{{ '%.2f'|format(selected.recall*100) }}%</b> &middot;
+     F1-score <b>{{ '%.3f'|format(selected.f1) }}</b> &middot;
+     ROC-AUC <b>{{ '%.3f'|format(selected.roc_auc) }}</b></p>
+  <a class="btn" href="{{ url_for('predict') }}">Run a new prediction</a>
+</div>
+<div class="card">
+  <h2>Recent predictions</h2>
+  {% if recent %}
+  <table><tr><th>ID</th><th>Patient</th><th>Result</th><th>P(malignant)</th><th>Date</th></tr>
+  {% for p in recent %}
+  <tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td>
+      <td>{{ p.patient_name }}</td><td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td>
+      <td>{{ '%.1f'|format(p.probability*100) }}%</td><td>{{ p.created_at }}</td></tr>
+  {% endfor %}</table>
+  {% else %}<p class="muted">No predictions yet.</p>{% endif %}
+</div>
+{% endblock %}

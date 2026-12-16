@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}History{% endblock %}
+{% block content %}
+<h1>Prediction History</h1>
+<div class="card">
+<a class="btn small" href="{{ url_for('export_csv') }}">Export CSV</a>
+<table><tr><th>ID</th><th>Patient</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Model</th><th>Clinician</th><th>Date</th></tr>
+{% for p in predictions %}
+<tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td><td>{{ p.patient_name }}</td>
+<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ '%.1f'|format(p.probability*100) }}%</td>
+<td>{{ p.confidence }}</td><td>{{ p.model_name }}</td><td>{{ p.clinician }}</td><td>{{ p.created_at }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No predictions yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

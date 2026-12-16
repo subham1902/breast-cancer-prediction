@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Patients{% endblock %}
+{% block content %}
+<h1>Patients</h1>
+<div class="grid2">
+<div class="card">
+  <h2>Register patient</h2>
+  <form method="post">
+    <label>Full name <input name="full_name" required></label>
+    <label>Age <input name="age" type="number" min="1" max="120" required></label>
+    <label>Gender <select name="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+    <label>Contact (optional) <input name="contact"></label>
+    <button class="btn" type="submit">Save patient</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Patient list</h2>
+  <form method="get" class="inline"><input name="q" value="{{ search }}" placeholder="Search by name"><button class="btn small">Search</button></form>
+  <table><tr><th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Predictions</th></tr>
+  {% for p in patients %}
+  <tr><td>{{ p.patient_id }}</td><td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}">{{ p.full_name }}</a></td>
+      <td>{{ p.age }}</td><td>{{ p.gender }}</td><td>{{ p.n_predictions }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No patients found.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

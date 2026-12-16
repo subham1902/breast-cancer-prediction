@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}{{ patient.full_name }}{% endblock %}
+{% block content %}
+<h1>{{ patient.full_name }}</h1>
+<div class="card">
+  <p>Patient ID {{ patient.patient_id }} &middot; Age {{ patient.age }} &middot; {{ patient.gender }} &middot; Contact {{ patient.contact or '-' }} &middot; Registered {{ patient.created_at }}</p>
+  <a class="btn" href="{{ url_for('predict', patient_id=patient.patient_id) }}">New prediction for this patient</a>
+  {% if current_user.role == 'admin' %}
+  <form method="post" action="{{ url_for('delete_patient', patient_id=patient.patient_id) }}" class="inline" onsubmit="return confirm(&quot;Delete this patient and all records?&quot;)">
+    <button class="btn danger">Delete patient</button></form>
+  {% endif %}
+</div>
+<div class="card"><h2>Prediction history</h2>
+<table><tr><th>ID</th><th>Result</th><th>P(malignant)</th><th>Confidence</th><th>Date</th></tr>
+{% for p in predictions %}
+<tr><td><a href="{{ url_for('prediction_detail', prediction_id=p.prediction_id) }}">#{{ p.prediction_id }}</a></td>
+<td><span class="badge {{ p.result|lower }}">{{ p.result }}</span></td><td>{{ '%.1f'|format(p.probability*100) }}%</td>
+<td>{{ p.confidence }}</td><td>{{ p.created_at }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No predictions yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

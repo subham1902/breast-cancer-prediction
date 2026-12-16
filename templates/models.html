@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Model Comparison{% endblock %}
+{% block content %}
+<h1>Model Comparison</h1>
+<div class="card">
+<p>Dataset: {{ info.dataset }} &mdash; {{ info.n_samples }} samples ({{ info.n_malignant }} malignant, {{ info.n_benign }} benign), {{ info.n_features }} features.
+Train/test split {{ info.train_size }}/{{ info.test_size }} (stratified). Trained {{ info.trained_at }}.</p>
+<table><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>5-fold CV acc.</th><th>Train time (ms)</th></tr>
+{% for m in metrics %}
+<tr class="{% if m.is_selected %}selected{% endif %}"><td>{{ m.model_name }}{% if m.is_selected %} &#9733;{% endif %}</td>
+<td>{{ '%.4f'|format(m.accuracy) }}</td><td>{{ '%.4f'|format(m.precision_score) }}</td><td>{{ '%.4f'|format(m.recall) }}</td>
+<td>{{ '%.4f'|format(m.f1) }}</td><td>{{ '%.4f'|format(m.roc_auc) }}</td><td>{{ '%.4f'|format(m.cv_accuracy) }}</td><td>{{ '%.1f'|format(m.train_time_ms) }}</td></tr>
+{% endfor %}</table>
+<p class="muted">&#9733; Selected model (highest F1-score on the malignant class; ties broken by recall).</p>
+</div>
+{% endblock %}
